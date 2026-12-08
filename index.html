@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1b4332" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Serendib POS" />
+  <title>Serendib Craft &amp; Bloom POS — Offline Retail &amp; Inventory</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f7f4',
+              100: '#d9ede3',
+              200: '#b6dbc9',
+              300: '#85c1a5',
+              400: '#52a17e',
+              500: '#2d6a4f',
+              600: '#1b4332',
+              700: '#143326',
+              800: '#0e241b',
+            },
+            honey: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              200: '#fde68a',
+              500: '#d97706',
+              600: '#b45309',
+            },
+            canvas: '#faf8f5',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans Sinhala"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Optional Google Fonts (gracefully falls back to system fonts when offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Custom Styles & Print Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <!-- Dexie.js via CDN (with fallback CDN if primary fails) -->
+  <script src="https://cdn.jsdelivr.net/npm/dexie@4.0.11/dist/dexie.min.js"></script>
+  <script>
+    if (typeof window.Dexie === 'undefined') {
+      document.write('<script src="https://unpkg.com/dexie@4.0.11/dist/dexie.min.js"><\/script>');
+    }
+  </script>
+</head>
+<body class="bg-canvas text-slate-800 font-sans antialiased selection:bg-brand-200 selection:text-brand-800">
+  <!-- Main Application Root (Hidden during printing) -->
+  <div id="app-root" class="min-h-screen flex flex-col">
+    <!-- Top Header & Navigation -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 shadow-sm">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
+        <!-- Brand / Shop Identity -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.5 2.2 4 4.8 4 7.5a4 4 0 11-8 0C8 7.8 9.5 5.2 12 3z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 21h14M7 17h10l-1 4H8l-1-4z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="header-shop-name" class="font-bold text-base sm:text-lg text-slate-900 truncate">Serendib Craft &amp; Bloom</h1>
+              <span id="db-status-pill" class="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Offline DB
+              </span>
+            </div>
+            <p id="header-shop-tagline" class="text-xs text-slate-500 truncate">Jewelry • Flower Pots &amp; Bouquets • Natural Honey</p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Tabs -->
+        <nav id="main-nav" class="hidden lg:flex items-center bg-stone-100 p-1 rounded-xl border border-stone-200/80 gap-0.5" aria-label="Main Navigation">
+          <button data-tab="pos" class="nav-tab-btn px-2.5 xl:px-3.5 py-1.5 rounded-lg text-xs xl:text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>POS Billing</span>
+          </button>
+          <button data-tab="inventory" class="nav-tab-btn px-2.5 xl:px-3.5 py-1.5 rounded-lg text-xs xl:text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>Inventory</span>
+            <span id="nav-low-stock-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white">0</span>
+          </button>
+          <button data-tab="vendors" class="nav-tab-btn px-2.5 xl:px-3.5 py-1.5 rounded-lg text-xs xl:text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>Vendors</span>
+          </button>
+          <button data-tab="reports" class="nav-tab-btn px-2.5 xl:px-3.5 py-1.5 rounded-lg text-xs xl:text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>Sales &amp; Reports</span>
+          </button>
+          <button data-tab="settings" class="nav-tab-btn px-2.5 xl:px-3.5 py-1.5 rounded-lg text-xs xl:text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <span>Backup &amp; Settings</span>
+          </button>
+        </nav>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Language Mode Toggle -->
+          <div class="flex items-center bg-stone-100 rounded-lg p-0.5 border border-stone-200 text-xs font-semibold" title="UI Label Language">
+            <button type="button" data-lang="bilingual" class="lang-btn px-2 py-1 rounded-md transition">EN/සිං</button>
+            <button type="button" data-lang="en" class="lang-btn px-2 py-1 rounded-md transition">EN</button>
+            <button type="button" data-lang="si" class="lang-btn px-2 py-1 rounded-md transition">සිං</button>
+          </div>
+          <!-- Install App Button (Visible when installable or in browser mode) -->
+          <button id="btn-install-app" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition" title="Install as Desktop / Mobile Software">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-8m0 8l-3-3m3 3l3-3M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+            </svg>
+            <span id="install-app-label">Install App</span>
+          </button>
+          <!-- Quick Backup Button -->
+          <button id="btn-quick-backup" type="button" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-700 border border-stone-200 transition" title="Download JSON Backup">
+            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+            </svg>
+            <span data-i18n="backupShort">Backup</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile / Tablet Navigation Bar -->
+      <div class="lg:hidden border-t border-stone-200 bg-stone-50 px-2 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
+        <button data-tab="pos" class="nav-tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">POS Billing</button>
+        <button data-tab="inventory" class="nav-tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5">
+          <span>Inventory</span>
+          <span id="mobile-low-stock-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white">0</span>
+        </button>
+        <button data-tab="vendors" class="nav-tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Vendors</button>
+        <button data-tab="reports" class="nav-tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Sales &amp; Reports</button>
+        <button data-tab="settings" class="nav-tab-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">Backup &amp; Settings</button>
+      </div>
+    </header>
+
+    <!-- Main Content Workspace -->
+    <main id="main-content" class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5">
+      <!-- Dynamic View Containers (Managed by ui.js) -->
+      <section id="view-pos" class="view-section"></section>
+      <section id="view-inventory" class="view-section hidden"></section>
+      <section id="view-vendors" class="view-section hidden"></section>
+      <section id="view-reports" class="view-section hidden"></section>
+      <section id="view-settings" class="view-section hidden"></section>
+    </main>
+  </div>
+
+  <!-- Modal Backdrop & Container -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-3 sm:p-4 overflow-y-auto">
+    <div id="modal-card" class="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-modal-in">
+      <!-- Injected dynamically -->
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Dedicated Printable Receipt Area (Visible only in @media print) -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- Application Scripts (Classic ordered loading for full file:// and static server compatibility) -->
+  <script src="js/db.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/vendors.js"></script>
+  <script src="js/pos.js"></script>
+  <script src="js/reports.js"></script>
+  <script src="js/backup.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

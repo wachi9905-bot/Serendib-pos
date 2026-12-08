@@ -1,0 +1,153 @@
+/* Custom styles for Serendib Craft & Bloom POS */
+
+:root {
+  --brand-primary: #1b4332;
+  --brand-accent: #2d6a4f;
+  --warm-bg: #faf8f5;
+}
+
+/* Smooth numeric alignment for currency, quantities & profit margins */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide scrollbars cleanly where desired */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle custom scrollbars for POS grids & cart */
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: #d6d3d1;
+  border-radius: 9999px;
+}
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: #a8a29e;
+}
+
+/* Modal animation */
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-modal-in {
+  animation: modalIn 0.16s ease-out forwards;
+}
+
+/* Toast animation */
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-toast-in {
+  animation: toastIn 0.18s ease-out forwards;
+}
+
+/* Active tab styling */
+.nav-tab-btn {
+  color: #475569;
+}
+.nav-tab-btn:hover {
+  color: #0f172a;
+  background-color: rgba(255, 255, 255, 0.65);
+}
+.nav-tab-btn.active {
+  background-color: #ffffff;
+  color: #1b4332;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+/* Receipt preview styling (both screen preview & print) */
+.receipt-paper {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Noto Sans Sinhala", monospace;
+  color: #111827;
+  background: #ffffff;
+}
+
+.receipt-paper.thermal {
+  width: 80mm;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 12px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.receipt-paper.a4 {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 28px;
+  font-family: "Plus Jakarta Sans", "Noto Sans Sinhala", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.receipt-dashed {
+  border-top: 1px dashed #9ca3af;
+}
+
+/* Print media isolation */
+@media print {
+  @page {
+    margin: 6mm;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+  }
+
+  #app-root,
+  #modal-root,
+  #toast-container {
+    display: none !important;
+  }
+
+  #print-area {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .receipt-paper.thermal {
+    width: 76mm !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  .receipt-paper.a4 {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
